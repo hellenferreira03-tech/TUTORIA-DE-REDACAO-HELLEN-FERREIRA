@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerar chaves das notificações</title>
+<link rel="stylesheet" href="css/estilo.css">
+<style>body{padding:1.2rem} .caixa{max-width:720px;margin:0 auto} textarea{min-height:70px;font-family:monospace;font-size:.85rem} .ok{color:var(--verde);font-weight:600}</style>
+</head>
+<body>
+<div class="caixa">
+  <div class="cartao">
+    <h1>🔑 Chaves das notificações</h1>
+    <p>Esta página cria as duas chaves que as notificações push precisam. Elas são criadas aqui no seu navegador e não são enviadas para nenhum lugar.</p>
+    <p><strong>Faça isso uma única vez.</strong> Se gerar de novo, quem já tinha ativado as notificações vai precisar ativar outra vez.</p>
+    <button class="btn" id="gerar">Gerar chaves</button>
+    <div id="resultado" hidden style="margin-top:1.4rem">
+      <div class="campo"><label>1) Chave PÚBLICA → vai no arquivo <code>js/config.js</code> (VAPID_PUBLIC_KEY) e também no Supabase com o nome <code>VAPID_PUBLIC_KEY</code></label>
+        <textarea id="pub" readonly></textarea><button class="btn btn-p btn-claro copiar" data-alvo="pub">📋 Copiar</button></div>
+      <div class="campo"><label>2) Chave PRIVADA → vai SÓ no Supabase, com o nome <code>VAPID_PRIVATE_KEY</code> (não coloque em nenhum outro lugar)</label>
+        <textarea id="priv" readonly></textarea><button class="btn btn-p btn-claro copiar" data-alvo="priv">📋 Copiar</button></div>
+      <p class="ok">Guarde as duas chaves num lugar seguro (por exemplo, numa nota no celular).</p>
+    </div>
+  </div>
+</div>
+<script>
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+document.getElementById("gerar").onclick = async () => {
+  const par = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const pub = await crypto.subtle.exportKey("raw", par.publicKey);
+  const jwk = await crypto.subtle.exportKey("jwk", par.privateKey);
+  document.getElementById("pub").value = b64url(pub);
+  document.getElementById("priv").value = jwk.d;
+  document.getElementById("resultado").hidden = false;
+};
+document.querySelectorAll(".copiar").forEach((b) => b.onclick = () => {
+  navigator.clipboard.writeText(document.getElementById(b.dataset.alvo).value); b.textContent = "✔️ Copiado";
+});
+</script>
+</body>
+</html>
